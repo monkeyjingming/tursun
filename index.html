@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Аавдаа — Төрсөн өдрийн мэнд!</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Noto+Sans+Mongolian&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --deep: #05021a;
+    --mid: #120838;
+    --gold: #f5c842;
+    --gold2: #e8a820;
+    --rose: #e84393;
+    --soft: #fff8f0;
+    --text-dark: #3a1a2a;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--deep);
+    overflow: hidden;
+    font-family: 'Lato', sans-serif;
+  }
+
+  /* ── STARS ── */
+  #stars-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── ENVELOPE SCENE ── */
+  #scene {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    z-index: 10;
+    transition: opacity 0.6s;
+  }
+
+  #scene.hidden { opacity: 0; pointer-events: none; }
+
+  .env-wrapper {
+    cursor: pointer;
+    position: relative;
+  }
+
+  .env-wrapper svg {
+    filter: drop-shadow(0 8px 32px rgba(245,200,66,0.35));
+    transition: transform 0.25s, filter 0.25s;
+  }
+  .env-wrapper:hover svg {
+    transform: scale(1.06) translateY(-4px);
+    filter: drop-shadow(0 16px 48px rgba(245,200,66,0.55));
+  }
+
+  .env-hint {
+    color: rgba(255,255,220,0.6);
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: center;
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+  /* ── CARD OVERLAY ── */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,2,26,0.85);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  #overlay.visible {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  #card {
+    background: linear-gradient(160deg, #fff9f2 0%, #ffeedd 60%, #fff0f5 100%);
+    border-radius: 24px;
+    padding: 48px 44px 40px;
+    max-width: 420px;
+    width: 90vw;
+    text-align: center;
+    position: relative;
+    transform: scale(0.7) translateY(60px);
+    opacity: 0;
+    transition: transform 0.65s cubic-bezier(0.22,1,0.36,1), opacity 0.65s;
+    box-shadow:
+      0 40px 120px rgba(0,0,0,0.55),
+      0 0 0 1px rgba(245,200,66,0.3),
+      inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+  #overlay.visible #card {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+
+  /* decorative corner ribbons */
+  #card::before, #card::after {
+    content: '';
+    position: absolute;
+    width: 60px; height: 60px;
+    border: 2px solid rgba(245,200,66,0.35);
+    border-radius: 4px;
+  }
+  #card::before { top: 12px; left: 12px; border-right: none; border-bottom: none; }
+  #card::after  { bottom: 12px; right: 12px; border-left: none; border-top: none; }
+
+  .card-cake {
+    font-size: 64px;
+    display: block;
+    margin-bottom: 16px;
+  
+  }
+  @keyframes wobble {
+    0%,100%{transform:rotate(-4deg) scale(1)}
+    50%{transform:rotate(4deg) scale(1.08)}
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #9b6070;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .card-main {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.15;
+    color: #8B1C4A;
+    margin-bottom: 20px;
+    text-shadow: 1px 2px 16px rgba(139,28,74,0.15);
+  }
+
+  .card-divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 0 auto 20px;
+    border-radius: 2px;
+  }
+
+  .card-body {
+    font-size: 13px;
+    color: #5a3040;
+    line-height: 1.9;
+    font-weight: 300;
+  }
+
+  .card-from {
+    margin-top: 24px;
+    font-style: italic;
+    font-size: 13px;
+    color: #b07090;
+  }
+
+  .card-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    background: rgba(139,28,74,0.08);
+    border: 1px solid rgba(139,28,74,0.2);
+    color: #b07090;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .card-close:hover {
+    background: rgba(139,28,74,0.18);
+    transform: rotate(90deg);
+  }
+
+  /* ── CONFETTI CANVAS ── */
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  /* ── AUDIO BADGE ── */
+  #audio-badge {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.6);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 40;
+  }
+  #audio-badge.show { display: flex; }
+  .music-icon { animation: spin 3s linear infinite; display: inline-block; }
+  @keyframes spin { 100%{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Envelope Scene -->
+<div id="scene">
+  <div class="env-wrapper" onclick="openCard()">
+    <svg width="160" height="120" viewBox="0 0 160 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="envGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff9e6"/>
+          <stop offset="100%" stop-color="#fff0bb"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="12" width="152" height="104" rx="12" fill="url(#envGrad)" stroke="#f5c842" stroke-width="1.5"/>
+      <polygon points="4,12 80,72 156,12" fill="#ffe980" stroke="#f5c842" stroke-width="1.5"/>
+      <line x1="4" y1="116" x2="64" y2="66" stroke="#f0b820" stroke-width="1"/>
+      <line x1="156" y1="116" x2="96" y2="66" stroke="#f0b820" stroke-width="1"/>
+      <!-- heart seal -->
+      <text x="80" y="100" text-anchor="middle" font-size="22">❤️</text>
+    </svg>
+  </div>
+  <p class="env-hint">✦ Дугтуйн дээр дарж нээнэ үү ✦</p>
+</div>
+
+<!-- Card Overlay -->
+<div id="overlay">
+  <div id="card">
+    <button class="card-close" onclick="closeCard()">✕</button>
+    <span class="card-cake">🎂</span>
+    <p class="card-title"></p>
+    <h2 class="card-main">Аавдаа<br>Төрсөн өдрийн мэнд хүргэе!</h2>
+    <div class="card-divider"></div>
+    <p class="card-body">
+      Хэн хүнээс дээд та бидэндээ<br>
+      Хичээл, ажил төрлөөс гадна<br>
+      Хэрхэн хүн шиг хүн байхыг зааж<br>
+      Холын хол амьдарч буй хэдий ч <br>
+      <br>
+      Зовлон зүдгүүрийг үл ажран<br>
+      Зориг гарган шийдсэнээ дурсан<br>
+      Зүүнээс нар ургахтай зэрэгцэн<br>
+      Зүтгэж явааг бид мэднэ<br>
+      <br>
+      Мөнх насгүй аав ээжийгээ<br>
+      Мөрөөдөл биелдэг нэвтрүүлэг шиг<br>
+      Маргааш яах билээ гэх зовинолгүй<br>
+      Мангар бардам суух өдөр удахгүй биз ээ!<br>
+
+    </p>
+    <p class="card-from">—Хайрт хүүгээс нь ❤️</p>
+  </div>
+</div>
+
+<!-- Audio badge -->
+<div id="audio-badge" class=""><span class="music-icon">♪</span> Хос шарга тоглож байна...</div>
+
+<!-- Hidden YouTube player -->
+<div id="yt-player" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;"></div>
+
+<script>
+/* ────────────────────────────────
+   STARS
+──────────────────────────────── */
+const sc = document.getElementById('stars-canvas');
+const sctx = sc.getContext('2d');
+let stars = [];
+
+function resizeStars() {
+  sc.width = window.innerWidth;
+  sc.height = window.innerHeight;
+  stars = Array.from({length: 180}, () => ({
+    x: Math.random() * sc.width,
+    y: Math.random() * sc.height,
+    r: Math.random() * 1.6 + 0.2,
+    a: Math.random(),
+    sp: Math.random() * 0.012 + 0.004,
+    d: Math.random() > 0.5 ? 1 : -1
+  }));
+}
+function drawStars() {
+  sctx.clearRect(0, 0, sc.width, sc.height);
+  stars.forEach(s => {
+    s.a += s.sp * s.d;
+    if (s.a <= 0.05 || s.a >= 1) s.d *= -1;
+    sctx.beginPath();
+    sctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    sctx.fillStyle = `rgba(255,255,210,${s.a})`;
+    sctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+resizeStars();
+drawStars();
+window.addEventListener('resize', resizeStars);
+
+/* ────────────────────────────────
+   CONFETTI
+──────────────────────────────── */
+const cc = document.getElementById('confetti-canvas');
+const cctx = cc.getContext('2d');
+let pieces = [];
+let confettiActive = false;
+
+function resizeConfetti() {
+  cc.width = window.innerWidth;
+  cc.height = window.innerHeight;
+}
+resizeConfetti();
+window.addEventListener('resize', resizeConfetti);
+
+function spawnConfetti() {
+  const colors = ['#FFD700','#FF69B4','#FF4500','#00CED1','#7B68EE','#32CD32','#FF6347','#f5c842','#e84393'];
+  for (let i = 0; i < 120; i++) {
+    pieces.push({
+      x: Math.random() * cc.width,
+      y: -10 - Math.random() * 200,
+      vx: (Math.random() - 0.5) * 4,
+      vy: 2 + Math.random() * 4,
+      size: 5 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI * 2,
+      rsp: (Math.random() - 0.5) * 0.15,
+      shape: Math.random() > 0.5 ? 'rect' : 'circle'
+    });
+  }
+  confettiActive = true;
+  animateConfetti();
+}
+
+function animateConfetti() {
+  if (!confettiActive) return;
+  cctx.clearRect(0, 0, cc.width, cc.height);
+  pieces = pieces.filter(p => p.y < cc.height + 20);
+  pieces.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.07;
+    p.rot += p.rsp;
+    cctx.save();
+    cctx.translate(p.x, p.y);
+    cctx.rotate(p.rot);
+    cctx.fillStyle = p.color;
+    if (p.shape === 'rect') {
+      cctx.fillRect(-p.size/2, -p.size/4, p.size, p.size/2);
+    } else {
+      cctx.beginPath();
+      cctx.arc(0, 0, p.size/2, 0, Math.PI*2);
+      cctx.fill();
+    }
+    cctx.restore();
+  });
+  if (pieces.length > 0) requestAnimationFrame(animateConfetti);
+  else { confettiActive = false; cctx.clearRect(0,0,cc.width,cc.height); }
+}
+
+/* ────────────────────────────────
+   YOUTUBE
+──────────────────────────────── */
+let ytPlayer = null;
+
+function loadYT() {
+  if (window.YT && window.YT.Player) { initPlayer(); return; }
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = initPlayer;
+}
+
+function initPlayer() {
+  ytPlayer = new YT.Player('yt-player', {
+    videoId: 'T3v-f77VPcw',
+    playerVars: { autoplay: 1, controls: 0, loop: 1, playlist: 'T3v-f77VPcw', rel: 0 },
+    events: {
+      onReady: (e) => {
+        e.target.setVolume(70);
+        e.target.playVideo();
+        document.getElementById('audio-badge').classList.add('show');
+      }
+    }
+  });
+}
+
+/* ────────────────────────────────
+   CARD OPEN / CLOSE
+──────────────────────────────── */
+function openCard() {
+  document.getElementById('scene').classList.add('hidden');
+  document.getElementById('overlay').classList.add('visible');
+  spawnConfetti();
+  loadYT();
+}
+
+function closeCard() {
+  document.getElementById('overlay').classList.remove('visible');
+  setTimeout(() => {
+    document.getElementById('scene').classList.remove('hidden');
+  }, 400);
+  if (ytPlayer && ytPlayer.stopVideo) {
+    ytPlayer.stopVideo();
+    document.getElementById('audio-badge').classList.remove('show');
+  }
+}
+</script>
+</body>
+</html>
